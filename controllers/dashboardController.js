@@ -1,28 +1,42 @@
 const Book = require('../models/Book');
 const Member = require('../models/Member');
 const Loan = require('../models/Loan');
+const User = require('../models/User');
 
-// @desc    Mengambil data ringkasan untuk dashboard
-// @route   GET /api/dashboard/summary
-// @access  Protected
+// @desc    Get dashboard summary counts and category stats
 const getDashboardSummary = async (req, res) => {
     try {
         const totalBooks = await Book.countDocuments();
         const totalMembers = await Member.countDocuments();
         const totalLoans = await Loan.countDocuments();
 
-        // Menghitung total seluruh stok buku yang tersedia di perpustakaan
+        // Hitung jumlah buku tersedia (total keseluruhan stok dari semua buku)
         const books = await Book.find({});
-        const totalAvailableStock = books.reduce((acc, book) => acc + book.availableStock, 0);
+        const jumlahBukuTersedia = books.reduce((acc, book) => {
+            const val = book.stock !== undefined ? book.stock : (book.stok !== undefined ? book.stok : 0);
+            return acc + (parseInt(val) || 0);
+        }, 0);
 
-        res.status(200).json({
+        // Hitung jumlah buku per kategori untuk grafik Chart.js
+        const categoryMap = {};
+        books.forEach(book => {
+            const cat = book.category || book.kategori || 'Lainnya';
+            categoryMap[cat] = (categoryMap[cat] || 0) + 1;
+        });
+
+        const categoryLabels = Object.keys(categoryMap);
+        const categoryData = Object.values(categoryMap);
+
+        res.json({
             totalBooks,
             totalMembers,
             totalLoans,
-            totalAvailableStock
+            jumlahBukuTersedia,
+            categoryLabels,
+            categoryData
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        res.status(500).json({ message: error.message });
     }
 };
 

@@ -1,8 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const { getMembers, createMember } = require('../controllers/memberController');
+const { getMembers, createMember, updateMember, deleteMember } = require('../controllers/memberController');
+const { protect } = require('../middleware/authMiddleware'); 
 
-// Mengarahkan GET /api/members dan POST /api/members
-router.route('/').get(getMembers).post(createMember);
+router.route('/')
+    .get(protect, getMembers)
+    .post(protect, createMember);
+
+router.route('/:id')
+    .put(protect, updateMember)     // <-- Rute untuk Update
+    .delete(protect, deleteMember); // Rute untuk Delete
 
 module.exports = router;

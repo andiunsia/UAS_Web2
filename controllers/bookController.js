@@ -15,15 +15,12 @@ const getBooks = async (req, res) => {
 // @desc    Menambahkan data buku baru
 // @route   POST /api/books
 // @access  Protected
-// @desc    Menambahkan data buku baru
-// @route   POST /api/books
-// @access  Protected
 const createBook = async (req, res) => {
     try {
         const { bookId, title, author, category, stock } = req.body;
 
-        // Validasi input: pastikan bookId juga dicek
-        if (!bookId || !title || !author || !category || stock === undefined) {
+        // Validasi input: pastikan semua kolom terisi termasuk bookId
+        if (!bookId || !title || !author || !category || stock === undefined || stock === '') {
             return res.status(400).json({ message: 'Semua kolom wajib diisi termasuk ID buku' });
         }
 
@@ -39,7 +36,7 @@ const createBook = async (req, res) => {
 
         res.status(201).json(book);
     } catch (error) {
-        // Jika bookId kembar, kirim status 400 agar lebih jelas
+        // Jika bookId kembar
         if (error.code === 11000) {
             return res.status(400).json({ message: 'ID Buku sudah terdaftar, gunakan ID lain' });
         }

@@ -1,30 +1,14 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-// Membuat kerangka (Schema) untuk data User
-const userSchema = new mongoose.Schema(
-    {
-        name: {
-            type: String,
-            required: [true, 'Nama wajib diisi']
-        },
-        email: {
-            type: String,
-            required: [true, 'Email wajib diisi'],
-            unique: true // Email tidak boleh ada yang sama di database
-        },
-        password: {
-            type: String,
-            required: [true, 'Password wajib diisi'],
-            minlength: 6 // Minimal panjang password 6 karakter
-        }
-    },
-    { 
-        timestamps: true // Otomatis menambahkan createdAt dan updatedAt
-    }
-);
+const userSchema = new mongoose.Schema({
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    role: { type: String, default: 'staff' }
+});
 
-// Middleware Mongoose: Otomatis melakukan Hash Password sebelum data disimpan
+// Enkripsi password otomatis sebelum disimpan (Tanpa parameter 'next')
 userSchema.pre('save', async function () {
     if (!this.isModified('password')) {
         return;
@@ -33,7 +17,7 @@ userSchema.pre('save', async function () {
     this.password = await bcrypt.hash(this.password, salt);
 });
 
-// Method untuk mencocokkan password saat login
+// Fungsi untuk mencocokkan password saat login
 userSchema.methods.matchPassword = async function (enteredPassword) {
     return await bcrypt.compare(enteredPassword, this.password);
 };

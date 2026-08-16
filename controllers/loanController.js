@@ -1,34 +1,29 @@
 const Loan = require('../models/Loan');
 const Book = require('../models/Book');
+const Member = require('../models/Member'); 
 
-// @desc    Mendapatkan seluruh data peminjaman
-// @route   GET /api/loans
-// @access  Protected
 const getLoans = async (req, res) => {
     try {
         const loans = await Loan.find({})
-            .populate('book', 'bookId title author category')
-            .populate('member', 'name email');
+            .populate('book', 'bookId title author category') 
+            .populate('member', 'name email'); 
         res.status(200).json(loans);
     } catch (error) {
         res.status(500).json({ message: 'Server Error', error: error.message });
     }
 };
 
-// @desc    Membuat peminjaman baru (Pinjam Buku)
-// @route   POST /api/loans
-// @access  Protected
 const createLoan = async (req, res) => {
     try {
-        const { book, member, dueDate } = req.body;
+        const { bookId, memberId, dueDate } = req.body; // Sesuaikan dengan key dari frontend
 
-        // Validasi input wajib
-        if (!book || !member || !dueDate) {
+        if (!bookId || !memberId || !dueDate) {
             return res.status(400).json({ message: 'Book ID, Member ID, dan Tanggal Jatuh Tempo wajib diisi' });
         }
 
-        // Cek apakah buku ada dan stoknya masih tersedia
-        const bookData = await Book.findById(book);
+        // Cari buku menggunakan bookId (string), bukan findById
+        const bookData = await Book.findOne({ bookId: bookId });
+        
         if (!bookData) {
             return res.status(404).json({ message: 'Buku tidak ditemukan' });
         }
@@ -37,14 +32,15 @@ const createLoan = async (req, res) => {
             return res.status(400).json({ message: 'Stok buku habis, tidak dapat dipinjam' });
         }
 
-        // Buat data peminjaman baru
+        // Buat data peminjaman
         const loan = await Loan.create({
-            book,
-            member,
-            dueDate
+            book: bookData._id, // Hubungkan dengan ObjectId asli buku
+            member: memberId,   // Sesuaikan dengan skema Anda
+            dueDate,
+            status: 'Dipinjam'
         });
 
-        // Kurangi stok tersedia (availableStock) pada buku sebanyak 1
+        // Kurangi stok
         bookData.availableStock -= 1;
         await bookData.save();
 
@@ -54,9 +50,6 @@ const createLoan = async (req, res) => {
     }
 };
 
-// @desc    Memproses pengembalian buku
-// @route   PUT /api/loans/:id/return
-// @access  Protected
 const returnLoan = async (req, res) => {
     try {
         const loan = await Loan.findById(req.params.id);
@@ -66,15 +59,14 @@ const returnLoan = async (req, res) => {
         }
 
         if (loan.status === 'Dikembalikan') {
-            return res.status(400).json({ message: 'Buku ini sudah dikembalikan sebelumnya' });
+            return res.status(400).json({ message: 'Buku ini sudah dikembalikan' });
         }
 
-        // Ubah status peminjaman dan catat tanggal pengembalian
         loan.status = 'Dikembalikan';
         loan.returnDate = Date.now();
         await loan.save();
 
-        // Tambahkan kembali stok tersedia pada buku
+        // Cari buku untuk menambah stok kembali
         const bookData = await Book.findById(loan.book);
         if (bookData) {
             bookData.availableStock += 1;
